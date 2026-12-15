@@ -1,0 +1,11 @@
+.git
+.env
+.env.*
+node_modules
+.next
+storage*
+backups
+tests
+*.md
+*.tsbuildinfo
+src/generated

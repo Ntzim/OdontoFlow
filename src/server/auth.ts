@@ -111,6 +111,12 @@ export async function requireUser(permission?: Permission): Promise<CurrentUser>
   return user;
 }
 
+/** Primeiro acesso: com SETUP_CODE definido, só cria a conta quem tem o código. Sem isso, num endereço público, a primeira visita viraria dona do sistema. */
+export function setupAllowed(code: unknown) {
+  const expected = process.env.SETUP_CODE;
+  return !expected || (typeof code === "string" && sha256(code) === sha256(expected));
+}
+
 export type LoginResult = { ok: true } | { ok: false; error: string };
 
 export async function attemptLogin(email: string, password: string): Promise<LoginResult> {

@@ -7,12 +7,13 @@ import { Alert, Field } from "@/components/ui";
 import { Input, Select, SubmitButton } from "@/components/form";
 import { UF } from "@/lib/validation";
 
-export function SetupForm() {
+export function SetupForm({ code }: { code: string }) {
   const [state, action] = useSafeAction(setupAction);
   const v = state.values ?? {};
   const e = state.fieldErrors ?? {};
   return (
     <form action={action} className="mt-8 space-y-4" noValidate>
+      <input type="hidden" name="codigo" value={code} />
       {state.error && <Alert tone="erro">{state.error}</Alert>}
       <Field label="Nome do consultório" htmlFor="clinicName" error={e.clinicName} hint="Ex.: Ana Laura Perini Odontologia">
         <Input id="clinicName" name="clinicName" defaultValue={v.clinicName} error={e.clinicName} autoFocus />

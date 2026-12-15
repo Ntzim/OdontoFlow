@@ -44,6 +44,25 @@ A restauração cria um banco e uma pasta `storage_<banco>` novos e não toca no
 
 ## Publicar
 
+### Railway
+
+O `Dockerfile` traz tudo o que o sistema precisa, inclusive as ferramentas do backup. O projeto tem dois serviços, o sistema e o PostgreSQL, e um disco (volume) em `/data`. As migrations pendentes entram sozinhas a cada publicação.
+
+| Variável | Valor |
+|---|---|
+| `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` (rede interna) |
+| `STORAGE_DIR` / `BACKUP_DIR` | `/data/storage` / `/data/backups` |
+| `BACKUP_AUTO` / `BACKUP_KEEP` | `1` / `30` |
+| `BACKUP_DOCKER_CONTAINER` | vazio |
+| `BACKUP_PASSPHRASE` | senha dos backups; guarde uma cópia fora do Railway |
+| `SETUP_CODE` | código do primeiro acesso: `/primeiro-acesso?codigo=...` |
+| `PORT` | `8080` |
+
+- Use uma réplica só: o disco não é compartilhado.
+- O backup fica no mesmo serviço. Baixe cópias com `railway volume files -v odontoflow-volume download /backups/<arquivo> <destino>`.
+
+### Servidor próprio
+
 1. Use um servidor com disco persistente (VPS ou computador do consultório). Hospedagem sem disco, como a Vercel, perderia os arquivos: exigiria trocar `src/server/storage.ts` por um bucket **privado**.
 2. Troque `POSTGRES_PASSWORD` antes de subir o banco pela primeira vez.
 3. Coloque um proxy com HTTPS na frente (Caddy ou Nginx), repassando `Host`, `X-Forwarded-Proto` e `X-Forwarded-For`, com limite de envio de 32 MB ou mais. O cookie de sessão só funciona com HTTPS; a exceção é `localhost`.

@@ -3,7 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/lib/db";
-import { attemptLogin, destroySession, createSession, hashPassword, getCurrentUser } from "@/server/auth";
+import { attemptLogin, destroySession, createSession, hashPassword, getCurrentUser, setupAllowed } from "@/server/auth";
 import { formObject, formValues, zodFieldErrors, type ActionState } from "@/lib/action";
 import { DEFAULT_MESSAGE_TEMPLATES, COMMON_PROCEDURES } from "@/lib/defaults";
 import { safeNext } from "@/lib/request";
@@ -49,6 +49,7 @@ const setupSchema = z
   .refine((d) => d.password === d.confirm, { path: ["confirm"], message: "As senhas não conferem." });
 
 export async function setupAction(_: ActionState, form: FormData): Promise<ActionState> {
+  if (!setupAllowed(form.get("codigo"))) return { error: "Código de instalação inválido.", values: formValues(form) };
   if ((await db.user.count()) > 0) return { error: "O sistema já foi configurado. Entre com sua conta." };
   const parsed = setupSchema.safeParse(formObject(form));
   if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error), values: formValues(form) };
