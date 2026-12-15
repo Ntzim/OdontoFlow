@@ -1,0 +1,325 @@
+/*
+  OdontoFlow — sistema visual.
+  Composição inspirada no estilo de Matheus Mongarde (ZapFlow OS, licença MIT):
+  menu lateral solto da borda, cartões muito arredondados, títulos grandes e leves,
+  ação principal em pílula, profundidade suave. A paleta azul-petróleo / verde-água
+  vem da identidade visual da dentista (documentos de referência).
+*/
+@import "tailwindcss";
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+:root {
+  --fundo: #f3f6f8;
+  --sidebar-bg: #eef3f6;
+  --superficie: #ffffff;
+  --rebaixo: #edf2f5;
+  --hover: #f1f6f9;
+
+  --tinta-1: #0f2733;
+  --tinta-2: #4a5f6c;
+  --tinta-3: #586b77; /* 4,8:1 no pior fundo */
+
+  --linha: #e2e9ee;
+  --linha-forte: #cfdbe3;
+  --borda-campo: #7d909c; /* contorno de campo: 3:1 (WCAG 1.4.11) */
+
+  /* Ação principal: azul-petróleo */
+  --acao: #1d5c78;
+  --acao-hover: #164a61;
+  --acao-texto: #ffffff;
+  --acao-suave: #e7f1f6;
+
+  /* Identidade da dentista */
+  --marca: #286a8e; /* azul da dentista, escurecido para texto (5,2:1) */
+  --marca-suave: #e6f1f7;
+  --agua: #a5c8cb;
+  --agua-suave: #e8f3f3;
+  --agua-tinta: #2f6b6f;
+
+  /* Estados (cor é informação) */
+  --ok: #157347;
+  --ok-suave: #e5f5ec;
+  --aviso: #a75a06;
+  --aviso-suave: #fdf1e1;
+  --erro: #b42318;
+  --erro-suave: #fdecea;
+  --info: #2563a8;
+  --info-suave: #e8f0fb;
+
+  /* Série dos gráficos (validada: faixa de luminosidade, croma e contraste) */
+  --grafico: #2a80b5;
+
+  --sombra-card: 0 1px 2px rgba(15, 39, 51, 0.04), 0 8px 24px -12px rgba(15, 39, 51, 0.10);
+  --sombra-elevada: 0 2px 4px rgba(15, 39, 51, 0.05), 0 18px 40px -16px rgba(15, 39, 51, 0.22);
+  --sombra-modal: 0 24px 64px -16px rgba(15, 39, 51, 0.35);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --fundo: #0c1418;
+  --sidebar-bg: #101b20;
+  --superficie: #142228;
+  --rebaixo: #0f1b20;
+  --hover: #1a2b32;
+
+  --tinta-1: #e8f1f5;
+  --tinta-2: #a7bac4;
+  --tinta-3: #8da3af;
+
+  --linha: #20343c;
+  --linha-forte: #2c4550;
+  --borda-campo: #5b7683;
+
+  --acao: #7cc0de;
+  --acao-hover: #9ad0e8;
+  --acao-texto: #08171d;
+  --acao-suave: #183039;
+
+  --marca: #6db3d6;
+  --marca-suave: #17303b;
+  --agua: #5f9da1;
+  --agua-suave: #15302f;
+  --agua-tinta: #a9d6d8;
+
+  --ok: #4ccb8a;
+  --ok-suave: #12301f;
+  --aviso: #f0a44b;
+  --aviso-suave: #35260f;
+  --erro: #f2786b;
+  --erro-suave: #3a1714;
+  --info: #79aef0;
+  --info-suave: #152a45;
+
+  --grafico: #4aa3d8;
+
+  --sombra-card: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --sombra-elevada: 0 2px 4px rgba(0, 0, 0, 0.3), 0 18px 40px -16px rgba(0, 0, 0, 0.6);
+  --sombra-modal: 0 24px 64px -16px rgba(0, 0, 0, 0.7);
+
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-sans: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-fundo: var(--fundo);
+  --color-sidebar: var(--sidebar-bg);
+  --color-superficie: var(--superficie);
+  --color-rebaixo: var(--rebaixo);
+  --color-hover: var(--hover);
+  --color-tinta-1: var(--tinta-1);
+  --color-tinta-2: var(--tinta-2);
+  --color-tinta-3: var(--tinta-3);
+  --color-linha: var(--linha);
+  --color-linha-forte: var(--linha-forte);
+  --color-borda-campo: var(--borda-campo);
+  --color-acao: var(--acao);
+  --color-acao-hover: var(--acao-hover);
+  --color-acao-texto: var(--acao-texto);
+  --color-acao-suave: var(--acao-suave);
+  --color-marca: var(--marca);
+  --color-marca-suave: var(--marca-suave);
+  --color-agua: var(--agua);
+  --color-agua-suave: var(--agua-suave);
+  --color-agua-tinta: var(--agua-tinta);
+  --color-ok: var(--ok);
+  --color-ok-suave: var(--ok-suave);
+  --color-aviso: var(--aviso);
+  --color-aviso-suave: var(--aviso-suave);
+  --color-erro: var(--erro);
+  --color-erro-suave: var(--erro-suave);
+  --color-info: var(--info);
+  --color-info-suave: var(--info-suave);
+
+  --color-grafico: var(--grafico);
+
+  --shadow-card: var(--sombra-card);
+  --shadow-elevada: var(--sombra-elevada);
+  --shadow-modal: var(--sombra-modal);
+
+  /* Escala tipográfica: use estes nomes, não tamanhos soltos */
+  --text-legenda: 12px;
+  --text-apoio: 13px;
+  --text-corpo: 14px;
+  --text-titulo: 16px;
+  --text-numero-sm: 22px;
+  --text-numero: 28px;
+  --text-tela: 32px;
+  --text-saudacao: 38px;
+
+  --radius-card: 22px;
+  --radius-painel: 26px;
+  --radius-controle: 12px;
+}
+
+/* Altura da barra inferior (celular e tablet), já com a área do gesto do aparelho */
+:root { --nav: 0px; }
+html { scroll-padding: 80px 0 96px; }
+@media (max-width: 1023px) {
+  :root { --nav: calc(60px + env(safe-area-inset-bottom)); }
+  html { scroll-padding: 72px 0 calc(var(--nav) + 80px); }
+  body { padding-inline: env(safe-area-inset-left) env(safe-area-inset-right); }
+  .cabecalho { padding-top: env(safe-area-inset-top); }
+}
+.barra-inferior { height: var(--nav); padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+.barra-salvar { bottom: calc(var(--nav) + 12px); }
+@media (max-width: 359px) { .item-nav { font-size: 11px; letter-spacing: -0.02em; } }
+/* Celular deitado: sobra pouca altura, então só a navegação fica presa */
+@media (max-height: 480px) and (max-width: 1023px) {
+  :root { --nav: calc(44px + env(safe-area-inset-bottom)); }
+  html { scroll-padding: 12px 0 calc(var(--nav) + 12px); }
+  .cabecalho, .barra-salvar { position: static; }
+  .item-nav { flex-direction: row; gap: 6px; }
+}
+
+html,
+body {
+  background: var(--fundo);
+  color: var(--tinta-1);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--marca-suave);
+  color: var(--tinta-1);
+}
+
+:focus-visible {
+  outline: 2px solid var(--marca);
+  outline-offset: 2px;
+}
+
+/* Busca: quem mostra o foco é a moldura da etiqueta em volta */
+label input.outline-none:focus-visible { outline: none; }
+
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Títulos grandes e leves */
+.titulo-tela {
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+}
+
+/* Barra de rolagem discreta */
+.rolagem-fina {
+  scrollbar-width: thin;
+  scrollbar-color: var(--linha-forte) transparent;
+}
+
+/* Entrada suave do conteúdo */
+@keyframes sobe {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.entra {
+  animation: sobe 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    transition-duration: 1ms !important;
+  }
+}
+
+/* Campos de formulário */
+.campo {
+  width: 100%;
+  border-radius: var(--radius-controle);
+  border: 1px solid var(--borda-campo);
+  background: var(--superficie);
+  padding: 0.6rem 0.85rem;
+  font-size: var(--text-corpo);
+  color: var(--tinta-1);
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.campo::placeholder { color: var(--tinta-3); }
+.campo:hover { border-color: var(--tinta-2); }
+.campo:focus {
+  outline: none;
+  border-color: var(--marca);
+  box-shadow: 0 0 0 3px var(--marca-suave);
+}
+.campo[aria-invalid="true"] {
+  border-color: var(--erro);
+}
+.campo:disabled { background: var(--rebaixo); color: var(--tinta-3); }
+textarea.campo { min-height: 5.5rem; resize: vertical; line-height: 1.5; }
+select.campo {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23586b77' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.7rem center;
+  padding-right: 2.2rem;
+}
+
+/* Toque: 16px evita o zoom automático do iPhone ao focar; altura confortável para o dedo */
+@media (pointer: coarse) {
+  .campo { font-size: 16px; min-height: 44px; }
+  .busca, form[role="search"] label:has(> input:not([type="checkbox"])), form[role="search"] button { min-height: 44px; }
+  .busca input, form[role="search"] input { font-size: 16px; }
+  /* ícone pequeno dentro de etiqueta: a área de toque passa do desenho */
+  .alvo { position: relative; }
+  .alvo::after { content: ""; position: absolute; inset: -15px; }
+  /* nome em lista: cresce a área de toque sem mexer no espaço da linha */
+  main :is(li, dd, td) a[class*="hover:underline"]:not(.link-solto, .flex, .inline-flex, [data-principal] *) { display: inline-block; padding-block: 13px; margin-block: -13px; }
+  label:has(> input[type="checkbox"]) { min-height: 44px; }
+}
+
+/* Caixa de seleção e opção com área visível */
+input[type="checkbox"], input[type="radio"] {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  accent-color: var(--acao);
+}
+
+/* Barra de abas: esmaece a borda quando há mais itens para o lado */
+.abas[data-mais~="dir"] { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+.abas[data-mais~="esq"] { mask-image: linear-gradient(to left, #000 calc(100% - 40px), transparent); }
+.abas[data-mais="esq dir"] { mask-image: linear-gradient(to right, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+
+/* Diálogos nativos: o navegador cuida de foco, Esc e fundo inerte */
+dialog::backdrop { background: rgba(15, 39, 51, 0.42); backdrop-filter: blur(2px); }
+dialog[open] { animation: sobe 180ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+body:has(dialog[open]) { overflow: hidden; }
+/* No celular o diálogo sobe da borda de baixo, ao alcance do polegar */
+@keyframes sobe-folha { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (max-width: 639px) {
+  dialog.folha { margin: auto 0 0; width: 100%; max-width: none; max-height: 88dvh; border-width: 1px 0 0; border-radius: var(--radius-card) var(--radius-card) 0 0; padding-bottom: env(safe-area-inset-bottom); overscroll-behavior: contain; }
+  dialog.folha[open] { animation-name: sobe-folha; }
+}
+
+/* Tabela em cartões no celular: cada linha vira um bloco com rótulo e valor */
+@media (max-width: 639px) {
+  .tabela-cartoes { min-width: 0 !important; display: block; }
+  .tabela-cartoes thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .tabela-cartoes tbody { display: block; }
+  .tabela-cartoes tr { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 14px 20px; border-bottom: 1px solid var(--linha); }
+  .tabela-cartoes td { display: grid; grid-template-columns: auto minmax(0, 1fr); justify-items: end; align-items: baseline; column-gap: 16px; padding: 3px 0 !important; border: 0; text-align: right; white-space: normal; overflow-wrap: anywhere; }
+  .tabela-cartoes td[data-rotulo]::before { content: attr(data-rotulo); color: var(--tinta-3); font-size: var(--text-apoio); justify-self: start; text-align: left; }
+  .tabela-cartoes td > * { grid-column: 2; }
+  .tabela-cartoes td[data-principal] { order: -1; display: block; justify-items: start; text-align: left; font-size: var(--text-corpo); padding-bottom: 6px !important; }
+  .tabela-cartoes td[data-vazio] { display: none; }
+  /* O cartão inteiro abre o registro; os outros botões e links dele continuam por cima */
+  .tabela-cartoes td[data-principal] a:not(.link-solto)::after { content: ""; position: absolute; inset: 0; }
+  .tabela-cartoes td:not([data-principal]) :is(a, button, select, summary), .tabela-cartoes .link-solto { position: relative; z-index: 1; }
+  .tabela-cartoes .link-solto { display: flex; width: fit-content; }
+  .tabela-cartoes tr:has(td[data-principal] a:not(.link-solto)):active { background: var(--hover); }
+}
+
+/* Impressão: só o conteúdo */
+@media print {
+  .nao-imprime { display: none !important; }
+  body { background: #fff; }
+}

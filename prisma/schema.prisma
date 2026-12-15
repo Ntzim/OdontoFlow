@@ -1,0 +1,870 @@
+// OdontoFlow — esquema do banco de dados.
+// Todo dado pertence a uma clínica (clinicId): o sistema nasce para uma dentista
+// autônoma, mas já separa os dados por clínica para virar SaaS depois.
+// Registros clínicos (evoluções, odontograma, anamnese) são somente-acréscimo:
+// corrigir gera um novo registro e nunca apaga o anterior.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ───────────────────────────── Organização e acesso ─────────────────────────────
+
+model Clinic {
+  id               String      @id @default(cuid())
+  formDrafts       FormDraft[]
+  name             String
+  nextRecordNumber Int         @default(1) // próximo número de prontuário
+  // Texto padrão de documentos e configurações gerais
+  settings         Json        @default("{}")
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+
+  users             User[]
+  professionals     Professional[]
+  locations         Location[]
+  patients          Patient[]
+  procedures        Procedure[]
+  appointments      Appointment[]
+  scheduleBlocks    ScheduleBlock[]
+  treatmentPlans    TreatmentPlan[]
+  receivables       Receivable[]
+  payments          Payment[]
+  expenses          Expense[]
+  products          Product[]
+  stockMovements    StockMovement[]
+  files             StoredFile[]
+  documents         Document[]
+  documentTemplates DocumentTemplate[]
+  messageTemplates  MessageTemplate[]
+  communications    Communication[]
+  auditLogs         AuditLog[]
+  evolutions        Evolution[]
+  toothRecords      ToothRecord[]
+  clinicalForms     ClinicalForm[]
+  consents          Consent[]
+}
+
+enum Role {
+  OWNER // dona da conta: tudo, inclusive usuários e configurações
+  DENTIST // atendimento clínico completo
+  ASSISTANT // auxiliar: agenda, pacientes, estoque, sem prontuário sensível de escrita
+  RECEPTION // recepção: agenda, cadastro e financeiro
+}
+
+model User {
+  id           String      @id @default(cuid())
+  formDrafts   FormDraft[]
+  clinicId     String
+  clinic       Clinic      @relation(fields: [clinicId], references: [id])
+  name         String
+  email        String      @unique
+  passwordHash String
+  role         Role        @default(DENTIST)
+  active       Boolean     @default(true)
+  failedLogins Int         @default(0)
+  lockedUntil  DateTime?
+  lastLoginAt  DateTime?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  professional Professional?
+  sessions     Session[]
+  auditLogs    AuditLog[]
+
+  @@index([clinicId])
+}
+
+model Session {
+  id         String   @id // sha256 do token; o token em si só existe no cookie
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastSeenAt DateTime @default(now())
+  ip         String?
+  userAgent  String?
+
+  @@index([userId])
+}
+
+model AuditLog {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  action    String // ex.: patient.create, evolution.finalize, document.issue, auth.login
+  entity    String // ex.: Patient
+  entityId  String?
+  before    Json?
+  after     Json?
+  ip        String?
+  createdAt DateTime @default(now())
+
+  @@index([clinicId, createdAt])
+  @@index([entity, entityId])
+}
+
+// ───────────────────────────── Profissional e locais ─────────────────────────────
+
+model Professional {
+  id              String   @id @default(cuid())
+  clinicId        String
+  clinic          Clinic   @relation(fields: [clinicId], references: [id])
+  userId          String?  @unique
+  user            User?    @relation(fields: [userId], references: [id])
+  fullName        String
+  displayName     String
+  title           String   @default("Cirurgiã-Dentista") // como aparece nos documentos
+  cro             String
+  croUf           String
+  specialties     String[]
+  phone           String?
+  whatsapp        String?
+  email           String?
+  // Cor de destaque nos documentos, horários e dados de atendimento
+  brandColor      String   @default("#3B87AE")
+  workingHours    Json     @default("{}")
+  serviceInfo     String?
+  logoFileId      String?
+  signatureFileId String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  appointments   Appointment[]
+  scheduleBlocks ScheduleBlock[]
+  evolutions     Evolution[]
+  documents      Document[]
+
+  @@index([clinicId])
+}
+
+// Endereços de atendimento (a dentista atende em mais de um consultório)
+model Location {
+  id         String   @id @default(cuid())
+  clinicId   String
+  clinic     Clinic   @relation(fields: [clinicId], references: [id])
+  name       String
+  street     String
+  number     String?
+  complement String?
+  district   String?
+  city       String
+  state      String
+  zip        String?
+  phone      String?
+  isDefault  Boolean  @default(false)
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  appointments Appointment[]
+  documents    Document[]
+
+  @@index([clinicId])
+}
+
+// ───────────────────────────── Pacientes ─────────────────────────────
+
+enum PatientStatus {
+  LEAD // contato que ainda não iniciou tratamento
+  ACTIVE
+  IN_TREATMENT
+  DISCHARGED // alta
+  INACTIVE
+}
+
+model Patient {
+  id           String        @id @default(cuid())
+  formDrafts   FormDraft[]
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id])
+  recordNumber Int // número do prontuário, sequencial por clínica
+  status       PatientStatus @default(ACTIVE)
+
+  fullName      String
+  socialName    String?
+  cpf           String?
+  rg            String?
+  rgIssuer      String?
+  birthDate     DateTime? @db.Date
+  sex           String?
+  phone         String?
+  whatsapp      String?
+  email         String?
+  nationality   String?
+  birthplace    String? // naturalidade
+  maritalStatus String?
+  occupation    String?
+
+  // Endereço residencial
+  street      String?
+  number      String?
+  complement  String?
+  district    String?
+  city        String?
+  state       String?
+  zip         String?
+  // Endereço profissional (campo do prontuário de referência)
+  workAddress String?
+
+  insurance       String?
+  insuranceNumber String?
+  referredBy      String?
+  source          String? // origem do contato (Instagram, indicação...)
+  previousDentist String?
+  firstVisitAt    DateTime? @db.Date
+  notes           String?
+  nextReviewAt    DateTime? @db.Date // retorno / revisão
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  guardians      Guardian[]
+  clinicalForms  ClinicalForm[]
+  toothRecords   ToothRecord[]
+  evolutions     Evolution[]
+  treatmentPlans TreatmentPlan[]
+  appointments   Appointment[]
+  receivables    Receivable[]
+  payments       Payment[]
+  files          StoredFile[]
+  documents      Document[]
+  communications Communication[]
+  consents       Consent[]
+
+  @@unique([clinicId, recordNumber])
+  @@index([clinicId, fullName])
+  @@index([clinicId, cpf])
+}
+
+model Guardian {
+  id                     String   @id @default(cuid())
+  patientId              String
+  patient                Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  name                   String
+  cpf                    String?
+  rg                     String?
+  rgIssuer               String?
+  maritalStatus          String?
+  phone                  String?
+  email                  String?
+  address                String?
+  kinship                String? // grau de parentesco
+  relation               String? // relação com o paciente (pai, tutor, curador...)
+  isTreatmentResponsible Boolean  @default(true) // "responsável pelo tratamento" no prontuário
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+
+  @@index([patientId])
+}
+
+// ───────────────────────────── Prontuário ─────────────────────────────
+
+enum ClinicalFormType {
+  ANAMNESIS // ficha de anamnese + questionário de saúde
+  DENTAL_INQUIRY // inquérito odontológico
+  CLINICAL_EXAM // exame clínico
+}
+
+// Cada salvamento cria uma nova versão; as anteriores ficam no histórico.
+model ClinicalForm {
+  id          String           @id @default(cuid())
+  clinicId    String
+  clinic      Clinic           @relation(fields: [clinicId], references: [id])
+  patientId   String
+  patient     Patient          @relation(fields: [patientId], references: [id])
+  type        ClinicalFormType
+  version     Int
+  data        Json
+  createdById String?
+  createdAt   DateTime         @default(now())
+
+  @@unique([patientId, type, version])
+}
+
+// O que está sendo digitado e ainda não foi registrado. Individual por usuário; não faz parte do prontuário.
+model FormDraft {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  key       String // ANAMNESIS, EVOLUTION:new:<consulta>, EVOLUTION:edit:<id>...
+  base      String // versão salva sobre a qual foi escrito
+  data      Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, patientId, key])
+  @@index([patientId])
+}
+
+enum ToothCondition {
+  HEALTHY // hígido
+  CARIES
+  RESTORATION
+  EXTRACTION_INDICATED
+  EXTRACTED
+  MISSING // ausente
+  ENDODONTIC
+  CROWN
+  IMPLANT
+  FRACTURE
+  MOBILITY
+  SEALANT
+  PROSTHESIS
+  OTHER
+}
+
+// Odontograma somente-acréscimo: o estado atual de um dente é o registro mais recente.
+model ToothRecord {
+  id          String         @id @default(cuid())
+  clinicId    String
+  clinic      Clinic         @relation(fields: [clinicId], references: [id])
+  patientId   String
+  patient     Patient        @relation(fields: [patientId], references: [id])
+  tooth       Int // notação FDI: 11–48 permanentes, 51–85 decíduos
+  surfaces    String[] // M, D, O/I, V/B, L/P
+  condition   ToothCondition
+  status      String         @default("EXISTING") // EXISTING (encontrado) ou PLANNED (a fazer) ou DONE (realizado)
+  notes       String?
+  evolutionId String?
+  evolution   Evolution?     @relation(fields: [evolutionId], references: [id])
+  createdById String?
+  createdAt   DateTime       @default(now())
+
+  @@index([patientId, tooth, createdAt])
+}
+
+enum EvolutionStatus {
+  DRAFT
+  FINALIZED
+}
+
+model Evolution {
+  id             String          @id @default(cuid())
+  clinicId       String
+  clinic         Clinic          @relation(fields: [clinicId], references: [id])
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id])
+  professionalId String?
+  professional   Professional?   @relation(fields: [professionalId], references: [id])
+  appointmentId  String?
+  appointment    Appointment?    @relation(fields: [appointmentId], references: [id])
+  performedAt    DateTime
+  procedure      String
+  teeth          String?
+  materials      String?
+  anesthetics    String?
+  description    String?
+  complications  String? // intercorrências
+  instructions   String? // orientações
+  notes          String?
+  status         EvolutionStatus @default(DRAFT)
+  finalizedAt    DateTime?
+  finalizedById  String?
+  contentHash    String? // sha256 do conteúdo ao finalizar (integridade)
+  patientAckAt   DateTime? // ciência do paciente/responsável
+  patientAckBy   String?
+  // Correção de uma evolução finalizada: novo registro que aponta para o original
+  amendsId       String?
+  amends         Evolution?      @relation("Amendment", fields: [amendsId], references: [id])
+  amendments     Evolution[]     @relation("Amendment")
+  createdById    String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  toothRecords   ToothRecord[]
+  stockMovements StockMovement[]
+
+  @@index([patientId, performedAt])
+}
+
+// ───────────────────────────── Tratamentos e orçamentos ─────────────────────────────
+
+model Procedure {
+  id           String   @id @default(cuid())
+  clinicId     String
+  clinic       Clinic   @relation(fields: [clinicId], references: [id])
+  name         String
+  category     String?
+  code         String?
+  defaultPrice Decimal  @default(0) @db.Decimal(12, 2)
+  durationMin  Int      @default(60)
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  items        TreatmentItem[]
+  appointments Appointment[]
+
+  @@index([clinicId])
+}
+
+enum PlanStatus {
+  DRAFT
+  PRESENTED
+  APPROVED
+  IN_PROGRESS
+  COMPLETED
+  REJECTED
+  CANCELLED
+}
+
+model TreatmentPlan {
+  id                String           @id @default(cuid())
+  clinicId          String
+  clinic            Clinic           @relation(fields: [clinicId], references: [id])
+  patientId         String
+  patient           Patient          @relation(fields: [patientId], references: [id])
+  title             String
+  status            PlanStatus       @default(DRAFT)
+  chosenOptionId    String?          @unique
+  chosenOption      TreatmentOption? @relation("ChosenOption", fields: [chosenOptionId], references: [id])
+  paymentConditions String?
+  validUntil        DateTime?        @db.Date
+  executionNotes    String? // "opção escolhida, tempo de execução e informações adicionais"
+  notes             String?
+  approvedAt        DateTime?
+  completedAt       DateTime?
+  createdById       String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  options      TreatmentOption[] @relation("PlanOptions")
+  appointments Appointment[]
+  receivables  Receivable[]
+  documents    Document[]
+
+  @@index([patientId])
+}
+
+model TreatmentOption {
+  id                String        @id @default(cuid())
+  planId            String
+  plan              TreatmentPlan @relation("PlanOptions", fields: [planId], references: [id], onDelete: Cascade)
+  number            Int // 1, 2 ou 3
+  title             String?
+  description       String?
+  risks             String?
+  alternatives      String?
+  sessions          Int?
+  estimatedDuration String?
+  discount          Decimal       @default(0) @db.Decimal(12, 2)
+  notes             String?
+  createdAt         DateTime      @default(now())
+  updatedAt         DateTime      @updatedAt
+
+  items    TreatmentItem[]
+  chosenBy TreatmentPlan?  @relation("ChosenOption")
+
+  @@unique([planId, number])
+}
+
+model TreatmentItem {
+  id          String          @id @default(cuid())
+  optionId    String
+  option      TreatmentOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  procedureId String?
+  procedure   Procedure?      @relation(fields: [procedureId], references: [id])
+  description String
+  teeth       String?
+  quantity    Int             @default(1)
+  unitPrice   Decimal         @db.Decimal(12, 2)
+  discount    Decimal         @default(0) @db.Decimal(12, 2)
+  stage       Int? // etapa
+  done        Boolean         @default(false)
+  doneAt      DateTime?
+  position    Int             @default(0)
+}
+
+// ───────────────────────────── Agenda ─────────────────────────────
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  WAITING // chegou e aguarda na recepção
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+model Appointment {
+  id              String            @id @default(cuid())
+  clinicId        String
+  clinic          Clinic            @relation(fields: [clinicId], references: [id])
+  patientId       String
+  patient         Patient           @relation(fields: [patientId], references: [id])
+  professionalId  String?
+  professional    Professional?     @relation(fields: [professionalId], references: [id])
+  locationId      String?
+  location        Location?         @relation(fields: [locationId], references: [id])
+  procedureId     String?
+  procedure       Procedure?        @relation(fields: [procedureId], references: [id])
+  treatmentPlanId String?
+  treatmentPlan   TreatmentPlan?    @relation(fields: [treatmentPlanId], references: [id])
+  startAt         DateTime
+  endAt           DateTime
+  status          AppointmentStatus @default(SCHEDULED)
+  isFitIn         Boolean           @default(false) // encaixe
+  title           String?
+  notes           String?
+  confirmedAt     DateTime?
+  arrivedAt       DateTime? // hora em que o paciente chegou
+  cancelledAt     DateTime?
+  cancelReason    String?
+  createdById     String?
+  createdAt       DateTime          @default(now())
+  updatedAt       DateTime          @updatedAt
+
+  evolutions Evolution[]
+
+  @@index([clinicId, startAt])
+  @@index([patientId])
+}
+
+model ScheduleBlock {
+  id             String        @id @default(cuid())
+  clinicId       String
+  clinic         Clinic        @relation(fields: [clinicId], references: [id])
+  professionalId String?
+  professional   Professional? @relation(fields: [professionalId], references: [id])
+  startAt        DateTime
+  endAt          DateTime
+  reason         String?
+  createdAt      DateTime      @default(now())
+
+  @@index([clinicId, startAt])
+}
+
+// ───────────────────────────── Financeiro ─────────────────────────────
+// Faturamento = valor contratado (Receivable). Recebimento = dinheiro que entrou (Payment).
+// Lucro operacional estimado = recebimentos − despesas pagas.
+
+enum ReceivableStatus {
+  OPEN
+  PARTIAL
+  PAID
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  PIX
+  CREDIT_CARD
+  DEBIT_CARD
+  TRANSFER
+  OTHER
+}
+
+model Receivable {
+  id                String           @id @default(cuid())
+  clinicId          String
+  clinic            Clinic           @relation(fields: [clinicId], references: [id])
+  patientId         String
+  patient           Patient          @relation(fields: [patientId], references: [id])
+  treatmentPlanId   String?
+  treatmentPlan     TreatmentPlan?   @relation(fields: [treatmentPlanId], references: [id])
+  description       String
+  amount            Decimal          @db.Decimal(12, 2)
+  discount          Decimal          @default(0) @db.Decimal(12, 2)
+  dueDate           DateTime         @db.Date
+  installment       Int              @default(1)
+  installmentsTotal Int              @default(1)
+  status            ReceivableStatus @default(OPEN)
+  notes             String?
+  createdById       String?
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+
+  payments Payment[]
+
+  @@index([clinicId, dueDate])
+  @@index([patientId])
+}
+
+model Payment {
+  id           String        @id @default(cuid())
+  clinicId     String
+  clinic       Clinic        @relation(fields: [clinicId], references: [id])
+  patientId    String
+  patient      Patient       @relation(fields: [patientId], references: [id])
+  receivableId String?
+  receivable   Receivable?   @relation(fields: [receivableId], references: [id])
+  amount       Decimal       @db.Decimal(12, 2)
+  method       PaymentMethod
+  paidAt       DateTime
+  notes        String?
+  cancelledAt  DateTime? // estorno: o registro fica, marcado como cancelado
+  cancelReason String?
+  createdById  String?
+  createdAt    DateTime      @default(now())
+
+  @@index([clinicId, paidAt])
+}
+
+enum ExpenseCategory {
+  RENT
+  DENTAL_MATERIALS
+  LABORATORY
+  EQUIPMENT
+  MAINTENANCE
+  MARKETING
+  UTILITIES
+  TAXES
+  OTHER
+}
+
+model Expense {
+  id          String          @id @default(cuid())
+  clinicId    String
+  clinic      Clinic          @relation(fields: [clinicId], references: [id])
+  category    ExpenseCategory
+  description String
+  supplier    String?
+  amount      Decimal         @db.Decimal(12, 2)
+  dueDate     DateTime        @db.Date
+  paidAt      DateTime?
+  method      PaymentMethod?
+  notes       String?
+  createdById String?
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
+
+  @@index([clinicId, dueDate])
+}
+
+// ───────────────────────────── Estoque ─────────────────────────────
+
+model Product {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  name      String
+  category  String?
+  supplier  String?
+  unit      String   @default("un")
+  cost      Decimal  @default(0) @db.Decimal(12, 2)
+  minStock  Decimal  @default(0) @db.Decimal(12, 3)
+  quantity  Decimal  @default(0) @db.Decimal(12, 3) // saldo atual (soma das movimentações)
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lots      StockLot[]
+  movements StockMovement[]
+
+  @@index([clinicId])
+}
+
+model StockLot {
+  id        String    @id @default(cuid())
+  productId String
+  product   Product   @relation(fields: [productId], references: [id], onDelete: Cascade)
+  lot       String?
+  expiresAt DateTime? @db.Date
+  quantity  Decimal   @default(0) @db.Decimal(12, 3)
+  createdAt DateTime  @default(now())
+
+  movements StockMovement[]
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+model StockMovement {
+  id          String            @id @default(cuid())
+  clinicId    String
+  clinic      Clinic            @relation(fields: [clinicId], references: [id])
+  productId   String
+  product     Product           @relation(fields: [productId], references: [id])
+  lotId       String?
+  lot         StockLot?         @relation(fields: [lotId], references: [id])
+  type        StockMovementType
+  quantity    Decimal           @db.Decimal(12, 3) // positivo; ajuste pode ser negativo
+  unitCost    Decimal?          @db.Decimal(12, 2)
+  reason      String?
+  evolutionId String?
+  evolution   Evolution?        @relation(fields: [evolutionId], references: [id])
+  createdById String?
+  createdAt   DateTime          @default(now())
+
+  @@index([productId, createdAt])
+}
+
+// ───────────────────────────── Arquivos e documentos ─────────────────────────────
+
+enum FileKind {
+  RADIOGRAPH
+  INTRAORAL_PHOTO
+  EXTRAORAL_PHOTO
+  TOMOGRAPHY
+  REPORT // laudo
+  EXTERNAL_DOC
+  MODEL
+  OTHER
+  LOGO
+  SIGNATURE
+  GENERATED_PDF
+}
+
+// Arquivos ficam em armazenamento privado e só são servidos após checar a sessão.
+model StoredFile {
+  id           String    @id @default(cuid())
+  clinicId     String
+  clinic       Clinic    @relation(fields: [clinicId], references: [id])
+  patientId    String?
+  patient      Patient?  @relation(fields: [patientId], references: [id])
+  kind         FileKind
+  originalName String
+  mimeType     String
+  size         Int
+  storageKey   String    @unique
+  sha256       String
+  takenAt      DateTime? @db.Date
+  notes        String?
+  uploadedById String?
+  archivedAt   DateTime? // arquivar nunca apaga o original
+  createdAt    DateTime  @default(now())
+
+  documents   Document[] @relation("DocumentFile")
+  signatureOf Document[] @relation("SignatureSheet")
+
+  @@index([clinicId, patientId, kind])
+}
+
+enum DocumentType {
+  CHART // prontuário completo
+  CERTIFICATE // atestado
+  PRESCRIPTION // receituário
+  QUOTE // orçamento
+  CONTRACT
+  CONSENT_TCLE
+  TREATMENT_REFUSAL
+  DISCHARGE // termo de alta
+  ABANDONMENT
+  REFERRAL // encaminhamento
+  EXAM_REQUEST
+  DENTAL_REPORT
+  ATTENDANCE // declaração de comparecimento
+  RECEIPT
+  DELIVERY_PROTOCOL
+  IMAGE_AUTHORIZATION
+  EXAM_REGISTRY
+}
+
+enum DocumentStatus {
+  ISSUED
+  SIGNED
+  VOIDED
+}
+
+// Documento emitido: guarda os dados usados e o PDF gerado. Não pode ser apagado;
+// pode ser anulado com motivo (fica no histórico).
+model Document {
+  id              String         @id @default(cuid())
+  clinicId        String
+  clinic          Clinic         @relation(fields: [clinicId], references: [id])
+  patientId       String
+  patient         Patient        @relation(fields: [patientId], references: [id])
+  professionalId  String?
+  professional    Professional?  @relation(fields: [professionalId], references: [id])
+  locationId      String?
+  location        Location?      @relation(fields: [locationId], references: [id])
+  treatmentPlanId String?
+  treatmentPlan   TreatmentPlan? @relation(fields: [treatmentPlanId], references: [id])
+  type            DocumentType
+  title           String
+  data            Json // conteúdo editado pela dentista no momento da emissão
+  fileId          String?
+  file            StoredFile?    @relation("DocumentFile", fields: [fileId], references: [id])
+  status          DocumentStatus @default(ISSUED)
+  issuedAt        DateTime       @default(now())
+  issuedById      String?
+  signedAt        DateTime?
+  // Assinatura na tela: quem assinou e a folha de assinatura (PDF à parte; o original não muda)
+  signature       Json?
+  signatureFileId String?
+  signatureFile   StoredFile?    @relation("SignatureSheet", fields: [signatureFileId], references: [id])
+  voidedAt        DateTime?
+  voidReason      String?
+
+  @@index([patientId, issuedAt])
+  @@index([clinicId, type])
+}
+
+model DocumentTemplate {
+  id        String       @id @default(cuid())
+  clinicId  String
+  clinic    Clinic       @relation(fields: [clinicId], references: [id])
+  type      DocumentType
+  name      String
+  body      String // texto com marcadores {{paciente.nome}}, {{data}}...
+  isDefault Boolean      @default(false)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([clinicId, type])
+}
+
+// ───────────────────────────── Relacionamento ─────────────────────────────
+
+model MessageTemplate {
+  id        String   @id @default(cuid())
+  clinicId  String
+  clinic    Clinic   @relation(fields: [clinicId], references: [id])
+  key       String // confirmation, reminder, return, followup, thanks
+  name      String
+  body      String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([clinicId, key])
+}
+
+model Communication {
+  id          String   @id @default(cuid())
+  clinicId    String
+  clinic      Clinic   @relation(fields: [clinicId], references: [id])
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id])
+  channel     String // WHATSAPP, PHONE, EMAIL, IN_PERSON
+  direction   String   @default("OUT")
+  subject     String?
+  body        String
+  status      String   @default("LOGGED") // LOGGED, SENT, FAILED
+  createdById String?
+  createdAt   DateTime @default(now())
+
+  @@index([patientId, createdAt])
+}
+
+// LGPD: consentimentos e bases legais registrados por paciente
+model Consent {
+  id         String    @id @default(cuid())
+  clinicId   String
+  clinic     Clinic    @relation(fields: [clinicId], references: [id])
+  patientId  String
+  patient    Patient   @relation(fields: [patientId], references: [id])
+  purpose    String // ex.: tratamento de dados de saúde, uso de imagem, mensagens por WhatsApp
+  legalBasis String // ex.: tutela da saúde (art. 11, II, f), consentimento (art. 11, I)
+  grantedAt  DateTime  @default(now())
+  revokedAt  DateTime?
+  notes      String?
+
+  @@index([patientId])
+}
