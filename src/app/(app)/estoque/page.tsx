@@ -71,7 +71,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
           </FilterSheet>
         </div>
         {rows.length === 0 ? (
-          <EmptyState icon={Package} title={q || filtro ? "Nada neste filtro" : "Nenhum produto cadastrado"} action={!q && !filtro ? <LinkButton href="/estoque/novo" variant="primario" icon={Plus}>Cadastrar o primeiro</LinkButton> : undefined} />
+          <EmptyState icon={Package} art={q || filtro ? undefined : "stock"} title={q || filtro ? "Nada neste filtro" : "Nenhum produto cadastrado"} action={!q && !filtro ? <LinkButton href="/estoque/novo" variant="primario" icon={Plus}>Cadastrar o primeiro</LinkButton> : undefined} />
         ) : (
           <Table cards>
             <thead><tr><Th>Produto</Th><Th>Fornecedor</Th><Th className="text-right">Saldo</Th><Th className="text-right">Mínimo</Th><Th>Próxima validade</Th><Th>Situação</Th></tr></thead>

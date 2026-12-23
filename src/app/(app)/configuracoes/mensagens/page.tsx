@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { MessageCircle } from "lucide-react";
+import { WhatsApp } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { db } from "@/lib/db";
 import { MESSAGE_MARKERS } from "@/lib/messages";
@@ -14,7 +14,7 @@ export default async function MessagesPage() {
   return (
     <div className="space-y-5">
       <Panel>
-        <PanelHeader icon={MessageCircle} title="Modelos de WhatsApp" subtitle="O sistema só prepara o texto. Quem revisa e envia é você, no seu WhatsApp." />
+        <PanelHeader icon={WhatsApp} title="Modelos de WhatsApp" subtitle="O sistema só prepara o texto. Quem revisa e envia é você, no seu WhatsApp." />
         <p className="text-apoio text-tinta-3">Marcadores disponíveis:</p>
         <ul className="mt-2 flex flex-wrap gap-1.5 text-apoio">{MESSAGE_MARKERS.map((m) => <li key={m.key} className="rounded-full bg-rebaixo px-3 py-1"><code>{`{{${m.key}}}`}</code> <span className="text-tinta-3">{m.label}</span></li>)}</ul>
       </Panel>

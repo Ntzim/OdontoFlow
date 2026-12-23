@@ -86,7 +86,7 @@ export default async function TreatmentsPage({ searchParams }: { searchParams: P
           </FilterSheet>
         </div>
         {plans.length === 0 ? (
-          <EmptyState icon={ListChecks} title={q || situacao ? "Nenhum plano encontrado" : "Nenhum plano de tratamento ainda"} action={canWrite && !(q || situacao) ? <LinkButton href="/tratamentos/novo" variant="primario" icon={Plus}>Criar o primeiro</LinkButton> : undefined}>
+          <EmptyState icon={ListChecks} art={q || situacao ? undefined : "treatment"} title={q || situacao ? "Nenhum plano encontrado" : "Nenhum plano de tratamento ainda"} action={canWrite && !(q || situacao) ? <LinkButton href="/tratamentos/novo" variant="primario" icon={Plus}>Criar o primeiro</LinkButton> : undefined}>
             {q || situacao ? "Ajuste a busca ou os filtros." : "Monte o plano a partir do odontograma, apresente as opções e registre a aprovação."}
           </EmptyState>
         ) : (

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, CalendarClock, CalendarPlus, Wallet, ClipboardPen, FileSignature, MapPin, MessageCircle, Pencil, Stethoscope, UserRound, Zap } from "lucide-react";
+import { WhatsApp } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { MESSAGE_ERROR, type MessageError } from "@/server/messages";
 import { db } from "@/lib/db";
@@ -116,7 +117,7 @@ export default async function AppointmentPage({ params, searchParams }: { params
           </Panel>
           {canWrite && templates.length > 0 && status !== "CANCELLED" && (
             <Panel>
-              <PanelHeader icon={MessageCircle} title="Mensagem pelo WhatsApp" subtitle="Abre o WhatsApp com o texto pronto. Nada é enviado sem você." />
+              <PanelHeader icon={WhatsApp} title="Mensagem pelo WhatsApp" subtitle="Abre o WhatsApp com o texto pronto. Nada é enviado sem você." />
               <div className="flex flex-col gap-2">
                 {templates.map((t) => (
                   <a key={t.key} href={`/api/agenda/${a.id}/whatsapp?modelo=${t.key}`} target="_blank" rel="noopener" className={buttonClass("secundario", "sm", "h-auto min-h-9 w-full justify-start py-1.5 text-left whitespace-normal")}>{t.name}</a>

@@ -332,3 +332,15 @@ body:has(dialog[open]) { overflow: hidden; }
 .texto-legal ul { margin: 0.6rem 0; padding-left: 1.25rem; list-style: disc; }
 .texto-legal li { margin: 0.35rem 0; }
 .texto-legal b { color: var(--tinta-1); font-weight: 600; }
+
+/* Ilustrações dos estados vazios: só tokens, para valer no tema claro e no escuro */
+.ilu-fundo { fill: var(--acao-suave); }
+.ilu-superficie { fill: var(--superficie); }
+.ilu-claro { fill: color-mix(in srgb, var(--agua) 50%, var(--superficie)); }
+.ilu-medio { fill: var(--agua); }
+.ilu-forte { fill: var(--acao); }
+.ilu-linha { stroke: var(--linha-forte); fill: none; }
+.ilu-traco { stroke: var(--acao); fill: none; }
+.ilu-traco-medio { stroke: var(--agua-tinta); }
+.ilu-traco-claro { stroke: color-mix(in srgb, var(--agua) 50%, var(--superficie)); fill: none; }
+.ilu-traco-superficie { stroke: var(--superficie); fill: none; }

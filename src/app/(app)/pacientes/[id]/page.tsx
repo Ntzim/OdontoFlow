@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  Contact, Users, HeartPulse, ClipboardCheck, Stethoscope, Smile, CircleCheck, CircleDashed, UserPlus, FilePlus2,
-  CalendarDays, ShieldCheck, FileText, ImageIcon, Wallet, PencilLine, History, Sparkles, Undo2,
-} from "lucide-react";
+import { Contact, Users, HeartPulse, ClipboardCheck, Stethoscope, CircleCheck, CircleDashed, UserPlus, FilePlus2, CalendarDays, ShieldCheck, FileText, ImageIcon, Wallet, PencilLine, History, Sparkles, Undo2 } from "lucide-react";
+import { Tooth } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { getPatient, getTimeline, type TimelineEvent } from "@/server/patients";
 import { db } from "@/lib/db";
@@ -22,7 +20,7 @@ const KIND: Record<TimelineEvent["kind"], { icon: typeof Contact; tone: Tone }> 
   exame: { icon: Stethoscope, tone: "agua" },
   evolucao: { icon: CircleCheck, tone: "ok" },
   rascunho: { icon: PencilLine, tone: "aviso" },
-  odontograma: { icon: Smile, tone: "info" },
+  odontograma: { icon: Tooth, tone: "info" },
   consulta: { icon: CalendarDays, tone: "neutro" },
   consentimento: { icon: ShieldCheck, tone: "neutro" },
   documento: { icon: FileText, tone: "marca" },
@@ -138,7 +136,7 @@ export default async function PatientOverview({ params, searchParams }: { params
                 })}
               </div>
               <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-linha pt-4 text-apoio">
-                <Badge tone={planned ? "erro" : "neutro"}><Smile size={12} aria-hidden /> {planned} {planned === 1 ? "dente com procedimento a realizar" : "dentes com procedimento a realizar"}</Badge>
+                <Badge tone={planned ? "erro" : "neutro"}><Tooth size={12} aria-hidden /> {planned} {planned === 1 ? "dente com procedimento a realizar" : "dentes com procedimento a realizar"}</Badge>
                 {drafts > 0 && <Badge tone="aviso"><PencilLine size={12} aria-hidden /> {drafts} {drafts === 1 ? "evolução em rascunho" : "evoluções em rascunho"}</Badge>}
                 <span className="flex-1" />
                 {can(user.role, "clinical.write") && <LinkButton href={`/pacientes/${id}/prontuario?nova=1#nova-evolucao`} size="sm" variant="primario" icon={FilePlus2}>Registrar atendimento</LinkButton>}

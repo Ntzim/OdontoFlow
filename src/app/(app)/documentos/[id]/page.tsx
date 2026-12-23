@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Download, ExternalLink, FileSignature, Fingerprint, MessageCircle, CheckCircle2, PenLine, FilePlus2 } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, FileSignature, Fingerprint, CheckCircle2, PenLine, FilePlus2 } from "lucide-react";
+import { WhatsApp } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
@@ -88,7 +89,7 @@ export default async function DocumentPage({ params, searchParams }: { params: P
                 <a href={`/api/arquivos/${doc.signatureFile.id}`} target="_blank" rel="noopener" className={buttonClass("secundario", "sm")}><FileSignature size={14} aria-hidden /> Folha de assinatura</a>
               )}
               {share && doc.status !== "VOIDED" && (
-                <a href={share} target="_blank" rel="noopener" className={buttonClass("suave", "sm")}><MessageCircle size={14} aria-hidden /> WhatsApp</a>
+                <a href={share} target="_blank" rel="noopener" className={buttonClass("suave", "sm")}><WhatsApp size={14} aria-hidden /> WhatsApp</a>
               )}
             </div>
             {share && doc.status !== "VOIDED" && <p className="mt-2 text-legenda text-tinta-3">O WhatsApp abre com a mensagem pronta; nada é enviado sem você. Anexe o PDF baixado.</p>}

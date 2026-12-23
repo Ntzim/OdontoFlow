@@ -1,4 +1,5 @@
 // Peças básicas da interface. Servem em componentes de servidor e de cliente.
+import { Illustration, type IllustrationName } from "@/components/illustrations";
 import Link from "next/link";
 import { clsx, type ClassValue } from "clsx";
 import { extendTailwindMerge } from "tailwind-merge";
@@ -206,12 +207,17 @@ export function Avatar({ name, size = 36 }: { name: string; size?: number }) {
 
 // ─── Estados vazios e cabeçalhos ──────────────────────────────────────────
 
-export function EmptyState({ icon: Icon, title, children, action }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode }) {
+/** `art`: ilustração para quando a área ainda não tem nada no consultório. Filtro sem resultado fica só com o ícone. */
+export function EmptyState({ icon: Icon, title, children, action, art }: { icon: LucideIcon; title: string; children?: ReactNode; action?: ReactNode; art?: IllustrationName }) {
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-12 text-center">
-      <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-rebaixo text-tinta-3">
-        <Icon size={24} strokeWidth={1.6} aria-hidden />
-      </span>
+    <div className={cx("flex flex-col items-center justify-center px-6 text-center", art ? "py-8 sm:py-10" : "py-12")}>
+      {art ? (
+        <span className="mb-4 sm:mb-5"><Illustration name={art} /></span>
+      ) : (
+        <span className="mb-4 inline-flex h-14 w-14 items-center justify-center rounded-full bg-rebaixo text-tinta-3">
+          <Icon size={24} strokeWidth={1.6} aria-hidden />
+        </span>
+      )}
       <p className="text-titulo text-tinta-1">{title}</p>
       {children && <p className="mt-1 max-w-sm text-corpo text-tinta-3">{children}</p>}
       {action && <div className="mt-5">{action}</div>}

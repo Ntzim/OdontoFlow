@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { CalendarPlus, ChevronLeft, ClipboardPen, Phone, MessageCircle, Cake, ShieldAlert, AlertTriangle, LayoutGrid, UserRound, ClipboardList, HeartPulse, Smile, CalendarDays, StickyNote, FileText, ListChecks, Wallet, ImageIcon } from "lucide-react";
+import { CalendarPlus, ChevronLeft, ClipboardPen, Phone, MessageCircle, Cake, ShieldAlert, AlertTriangle, LayoutGrid, UserRound, ClipboardList, HeartPulse, CalendarDays, StickyNote, FileText, ListChecks, Wallet, ImageIcon } from "lucide-react";
+import { Tooth, WhatsApp } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { getPatient } from "@/server/patients";
 import { audit } from "@/server/audit";
@@ -37,7 +38,7 @@ export default async function PatientLayout({ children, params }: { children: Re
       ? [
           { href: `${base}/prontuario`, label: "Prontuário", icon: ic(ClipboardList) },
           { href: `${base}/anamnese`, label: "Anamnese", icon: ic(HeartPulse) },
-          { href: `${base}/odontograma`, label: "Odontograma", icon: ic(Smile) },
+          { href: `${base}/odontograma`, label: "Odontograma", icon: ic(Tooth) },
           { href: `${base}/tratamentos`, label: "Tratamentos", icon: ic(ListChecks) },
           { href: `${base}/exames`, label: "Exames", icon: ic(ImageIcon) },
         ]
@@ -84,7 +85,7 @@ export default async function PatientLayout({ children, params }: { children: Re
           )}
           {wa && (
             <a href={`https://wa.me/55${wa}`} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className={buttonClass("secundario", "md", "max-sm:size-11 max-sm:shrink-0 max-sm:px-0")}>
-              <MessageCircle size={15} aria-hidden /> <span className="hidden sm:inline">WhatsApp</span>
+              <WhatsApp size={15} aria-hidden /> <span className="hidden sm:inline">WhatsApp</span>
             </a>
           )}
           {can(user.role, "clinical.write") && <LinkButton href={`${base}/prontuario?nova=1#nova-evolucao`} icon={ClipboardPen} className="max-sm:flex-1 max-sm:px-2"><span className="sm:hidden">Atendimento</span><span className="hidden sm:inline">Registrar atendimento</span></LinkButton>}

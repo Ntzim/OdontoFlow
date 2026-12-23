@@ -1,4 +1,5 @@
-import { UserRound, MapPin, ListChecks, Users, ShieldCheck, MessageCircle, ScrollText, Send } from "lucide-react";
+import { UserRound, MapPin, ListChecks, Users, ShieldCheck, ScrollText, Send } from "lucide-react";
+import { WhatsApp } from "@/components/icons";
 import { isPlatformAdmin } from "@/server/platform";
 import { PageHeader } from "@/components/ui";
 import { Tabs } from "@/components/tabs";
@@ -13,7 +14,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
           { href: "/configuracoes", label: "Dados profissionais", icon: <UserRound size={14} aria-hidden />, exact: true },
           { href: "/configuracoes/locais", label: "Locais de atendimento", icon: <MapPin size={14} aria-hidden /> },
           { href: "/configuracoes/procedimentos", label: "Procedimentos", icon: <ListChecks size={14} aria-hidden /> },
-          { href: "/configuracoes/mensagens", label: "Mensagens", icon: <MessageCircle size={14} aria-hidden /> },
+          { href: "/configuracoes/mensagens", label: "Mensagens", icon: <WhatsApp size={14} aria-hidden /> },
         ]
       : []),
     ...(can(user.role, "users.manage") ? [{ href: "/configuracoes/usuarios", label: "Usuários", icon: <Users size={14} aria-hidden /> }] : []),

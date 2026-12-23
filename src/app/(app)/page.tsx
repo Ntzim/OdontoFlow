@@ -189,7 +189,7 @@ export default async function DashboardPage({ searchParams }: { searchParams: Pr
         <Panel className="lg:col-span-2">
           <PanelHeader icon={CalendarRange} title="Próximos dias" subtitle="Consultas agendadas e confirmadas depois de hoje" action={<LinkButton href="/agenda?v=semana" size="sm" variant="fantasma">Ver semana</LinkButton>} />
           {d.upcoming.length === 0 ? (
-            <EmptyState icon={CalendarCheck} title="Nenhuma consulta nos próximos dias">Marque pela Agenda ou pelo perfil do paciente.</EmptyState>
+            <EmptyState icon={CalendarCheck} art="appointments" title="Nenhuma consulta nos próximos dias">Marque pela Agenda ou pelo perfil do paciente.</EmptyState>
           ) : (
             <ul className="divide-y divide-linha">
               {d.upcoming.map((a) => (

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Smile, Search } from "lucide-react";
+import { Search } from "lucide-react";
+import { Tooth } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { db } from "@/lib/db";
 import { formatDate, onlyDigits } from "@/lib/format";
@@ -46,8 +47,8 @@ export default async function OdontogramIndex({ searchParams }: { searchParams: 
           )
         ) : (
           <>
-            <PanelHeader icon={Smile} title="Atualizados recentemente" />
-            {recent.length === 0 ? <EmptyState icon={Smile} title="Nenhum odontograma preenchido ainda">Busque um paciente acima para começar.</EmptyState> : (
+            <PanelHeader icon={Tooth} title="Atualizados recentemente" />
+            {recent.length === 0 ? <EmptyState icon={Tooth} title="Nenhum odontograma preenchido ainda">Busque um paciente acima para começar.</EmptyState> : (
               <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                 {recent.map((r) => (
                   <li key={r.patient.id}><Link href={`/pacientes/${r.patient.id}/odontograma`} className="flex items-center gap-3 rounded-2xl border border-linha p-3 hover:border-linha-forte hover:shadow-card"><Avatar name={r.patient.fullName} size={34} /><span className="min-w-0 flex-1"><span className="block truncate text-corpo">{r.patient.fullName}</span><span className="text-legenda text-tinta-3">nº {r.patient.recordNumber} · {formatDate(r.createdAt)}</span></span></Link></li>

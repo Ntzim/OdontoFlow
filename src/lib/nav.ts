@@ -1,7 +1,5 @@
-import {
-  LayoutDashboard, CalendarDays, Users, ClipboardList, Smile, ListChecks, FileText,
-  Wallet, Package, ImageIcon, BarChart3, Settings, type LucideIcon,
-} from "lucide-react";
+import { LayoutDashboard, CalendarDays, Users, ClipboardList, ListChecks, FileText, Wallet, Package, ImageIcon, BarChart3, Settings, type LucideIcon } from "lucide-react";
+import { Tooth } from "@/components/icons";
 import type { Permission } from "@/lib/permissions";
 
 export type NavItem = {
@@ -27,7 +25,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
     group: "Clínico",
     items: [
       { href: "/prontuarios", label: "Prontuários", icon: ClipboardList, permission: "clinical.read", ready: true },
-      { href: "/odontograma", label: "Odontograma", icon: Smile, permission: "clinical.read", ready: true },
+      { href: "/odontograma", label: "Odontograma", icon: Tooth, permission: "clinical.read", ready: true },
       { href: "/tratamentos", label: "Tratamentos e orçamentos", icon: ListChecks, permission: "clinical.read", ready: true },
       { href: "/documentos", label: "Documentos", icon: FileText, permission: "documents.read", ready: true },
       { href: "/exames", label: "Exames e imagens", icon: ImageIcon, permission: "clinical.read", ready: true },

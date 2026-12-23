@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft, HeartHandshake, Hourglass, Megaphone, MessageCircle, RotateCcw, UserPlus, type LucideIcon } from "lucide-react";
+import { ArrowLeft, HeartHandshake, Hourglass, Megaphone, RotateCcw, UserPlus, type LucideIcon } from "lucide-react";
+import { WhatsApp } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
@@ -39,7 +40,7 @@ export default async function RelationshipPage() {
             <li key={`${r.id}-${i}`} className="flex items-center justify-between gap-3 py-2.5 text-corpo">
               <div className="min-w-0"><Link href={`/pacientes/${r.id}/comunicacao`} className="hover:underline">{r.name}</Link><span className="block text-legenda text-tinta-3">{r.detail}</span></div>
               {canWrite && (template ? (
-                <a href={`/api/pacientes/${r.id}/whatsapp?modelo=${template}`} target="_blank" rel="noopener" className={buttonClass("suave", "sm")} aria-label={`Preparar WhatsApp para ${r.name}`}><MessageCircle size={14} aria-hidden /> WhatsApp</a>
+                <a href={`/api/pacientes/${r.id}/whatsapp?modelo=${template}`} target="_blank" rel="noopener" className={buttonClass("suave", "sm")} aria-label={`Preparar WhatsApp para ${r.name}`}><WhatsApp size={14} aria-hidden /> WhatsApp</a>
               ) : (
                 <LinkButton href={`/pacientes/${r.id}/comunicacao`} size="sm" variant="fantasma">Contato</LinkButton>
               ))}

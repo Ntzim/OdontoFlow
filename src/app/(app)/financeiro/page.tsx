@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { AlertTriangle, ArrowDownToLine, ArrowUpFromLine, ChevronLeft, ChevronRight, Hourglass, PiggyBank, Receipt, TrendingUp, Wallet } from "lucide-react";
 import { requireUser } from "@/server/auth";
+import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
 import { currentMonth, getFinanceOverview } from "@/server/finance";
 import { CATEGORY_LABEL, METHOD_LABEL, isMonth, monthLabel, shiftMonth } from "@/lib/finance";
@@ -15,7 +16,13 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
   const user = await requireUser("finance.read");
   const sp = await searchParams;
   const ym = isMonth(sp.mes) ? sp.mes : currentMonth();
-  const d = await getFinanceOverview(user.clinicId, ym);
+  const [d, anyReceivable, anyExpense] = await Promise.all([
+    getFinanceOverview(user.clinicId, ym),
+    db.receivable.findFirst({ where: { clinicId: user.clinicId }, select: { id: true } }),
+    db.expense.findFirst({ where: { clinicId: user.clinicId }, select: { id: true } }),
+  ]);
+  // Ilustração só para quem ainda não lançou nada; mês vazio de quem já tem histórico fica com o ícone
+  const firstTime = !anyReceivable && !anyExpense;
   const canWrite = can(user.role, "finance.write");
   const isCurrent = ym === currentMonth();
   const series = (k: "in" | "out") => d.series.map((s) => ({ label: monthLabel(s.ym, true), fullLabel: monthLabel(s.ym), value: s[k], display: formatMoney(s[k]) }));
@@ -60,7 +67,7 @@ export default async function FinancePage({ searchParams }: { searchParams: Prom
         <Panel className="min-w-0 xl:col-span-2">
           <PanelHeader icon={Receipt} title="Recebimentos do mês" subtitle={d.payments.length ? "Os mais recentes" : undefined} />
           {d.payments.length === 0 ? (
-            <EmptyState icon={Receipt} title="Nenhum pagamento neste mês">Os pagamentos registrados nas contas a receber aparecem aqui.</EmptyState>
+            <EmptyState icon={Receipt} art={firstTime ? "finance" : undefined} title="Nenhum pagamento neste mês">Os pagamentos registrados nas contas a receber aparecem aqui.</EmptyState>
           ) : (
             <ul className="divide-y divide-linha">
               {d.payments.map((p) => (

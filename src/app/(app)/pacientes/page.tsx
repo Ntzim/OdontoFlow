@@ -102,7 +102,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
           q || status || returns ? (
             <EmptyState icon={returns ? RotateCcw : Search} title="Nenhum paciente encontrado" action={<LinkButton href="/pacientes" size="sm">Limpar filtros</LinkButton>} />
           ) : (
-            <EmptyState icon={Users} title="Nenhum paciente cadastrado" action={can(user.role, "patients.write") ? <LinkButton href="/pacientes/novo" variant="primario" icon={UserPlus}>Cadastrar o primeiro</LinkButton> : undefined}>
+            <EmptyState icon={Users} art="patients" title="Nenhum paciente cadastrado" action={can(user.role, "patients.write") ? <LinkButton href="/pacientes/novo" variant="primario" icon={UserPlus}>Cadastrar o primeiro</LinkButton> : undefined}>
               Comece pelo cadastro: o sistema cria o número do prontuário automaticamente.
             </EmptyState>
           )

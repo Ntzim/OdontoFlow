@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { MessageCircle, MessagesSquare } from "lucide-react";
+import { MessagesSquare } from "lucide-react";
+import { WhatsApp } from "@/components/icons";
 import { requireUser } from "@/server/auth";
 import { getPatient } from "@/server/patients";
 import { MESSAGE_ERROR, whatsappRevoked, type MessageError } from "@/server/messages";
@@ -49,7 +50,7 @@ export default async function PatientMessages({ params, searchParams }: { params
       {canWrite && (
         <aside className="space-y-5">
           <Panel>
-            <PanelHeader icon={MessageCircle} title="WhatsApp" subtitle="Abre com o texto pronto; você revisa e envia." />
+            <PanelHeader icon={WhatsApp} title="WhatsApp" subtitle="Abre com o texto pronto; você revisa e envia." />
             {problem ? <Alert tone="aviso">{problem}</Alert> : (
               <div className="space-y-2">
                 {usable.map((t) => <a key={t.id} href={`/api/pacientes/${id}/whatsapp?modelo=${t.key}`} target="_blank" rel="noopener" className={buttonClass("secundario", "sm", "h-auto min-h-9 w-full justify-start py-1.5 text-left whitespace-normal")}>{t.name}</a>)}
