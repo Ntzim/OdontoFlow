@@ -8,6 +8,7 @@ import { formatDateTime } from "@/lib/format";
 import { Avatar, Badge, Panel, PanelHeader, Table, Td, Th, cx } from "@/components/ui";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { NewUserForm } from "./new-user-form";
+import { CroForm } from "./cro-form";
 
 export const metadata: Metadata = { title: "Usuários" };
 
@@ -15,7 +16,7 @@ const ROLES = ["OWNER", "DENTIST", "ASSISTANT", "RECEPTION"] as const;
 
 export default async function UsersPage() {
   const me = await requireUser("users.manage");
-  const users = await db.user.findMany({ where: { clinicId: me.clinicId }, orderBy: [{ active: "desc" }, { name: "asc" }] });
+  const users = await db.user.findMany({ where: { clinicId: me.clinicId }, include: { professional: { select: { cro: true, croUf: true } } }, orderBy: [{ active: "desc" }, { name: "asc" }] });
   return (
     <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
       <Panel>
@@ -31,6 +32,14 @@ export default async function UsersPage() {
                     <div className="min-w-0">
                       <p className="truncate text-tinta-1">{u.name} {u.id === me.id && <span className="text-legenda text-tinta-3">(você)</span>}</p>
                       <p className="truncate text-apoio text-tinta-3">{u.email}</p>
+                      {u.professional ? (
+                        <p className="text-legenda text-tinta-3">CRO-{u.professional.croUf} {u.professional.cro}</p>
+                      ) : (u.role === "DENTIST" || u.role === "OWNER") && u.active ? (
+                        <>
+                          <p className="mt-1"><Badge tone="aviso">Sem CRO: não emite documentos</Badge></p>
+                          <CroForm id={u.id} name={u.name} />
+                        </>
+                      ) : null}
                     </div>
                   </div>
                 </Td>

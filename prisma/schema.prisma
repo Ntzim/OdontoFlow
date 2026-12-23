@@ -20,6 +20,9 @@ model Clinic {
   formDrafts       FormDraft[]
   name             String
   nextRecordNumber Int         @default(1) // próximo número de prontuário
+  // Aceite dos termos de uso e da política de privacidade por quem abriu o consultório
+  termsVersion     String?
+  termsAcceptedAt  DateTime?
   // Texto padrão de documentos e configurações gerais
   settings         Json        @default("{}")
   createdAt        DateTime    @default(now())
@@ -78,6 +81,22 @@ model User {
   auditLogs    AuditLog[]
 
   @@index([clinicId])
+}
+
+// Convite para abrir um consultório novo (cada consultório tem pacientes, agenda e
+// financeiro separados). Só quem recebe o link cria a conta; o link vale uma vez.
+model ClinicInvite {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique // sha256 do código; o código só aparece uma vez, para quem gerou
+  note        String? // para quem foi o convite
+  createdById String?
+  createdAt   DateTime  @default(now())
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  usedAt      DateTime?
+  clinicId    String? // consultório criado com ele
+
+  @@index([createdAt])
 }
 
 model Session {

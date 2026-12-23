@@ -5,7 +5,6 @@ import { unstable_isUnrecognizedActionError, unstable_rethrow } from "next/navig
 import { SESSION_OVER, formValues, initialState, type ActionState } from "@/lib/action";
 import { checkConnection, connection } from "@/lib/connection";
 
-type Action = (state: ActionState, form: FormData) => Promise<ActionState>;
 
 // O React limpa o formulário quando a ação termina. Se o servidor não confirmou, o que foi digitado fica.
 let lastSubmitted: HTMLFormElement | null = null;
@@ -43,8 +42,8 @@ export async function watched<T>(work: Promise<T>): Promise<T> {
 }
 
 /** `useActionState` que não perde o formulário: sem resposta do servidor, devolve erro e mantém tudo na tela. `failure` troca a mensagem quando nada seria salvo. */
-export function useSafeAction(action: Action, failure?: string) {
-  return useActionState<ActionState, FormData>(async (prev, form) => {
+export function useSafeAction<S extends ActionState = ActionState>(action: (state: S, form: FormData) => Promise<S>, failure?: string) {
+  return useActionState<S, FormData>(async (prev, form) => {
     const el = lastSubmitted;
     if (el) keep.delete(el);
     try {
@@ -52,7 +51,7 @@ export function useSafeAction(action: Action, failure?: string) {
     } catch (e) {
       const error = await unconfirmed(e).then((m) => failure ?? m);
       if (el) keep.add(el);
-      return { error, values: formValues(form), signIn: sessionOver(e) };
+      return { error, values: formValues(form), signIn: sessionOver(e) } as Awaited<S>;
     }
-  }, initialState);
+  }, initialState as Awaited<S>);
 }

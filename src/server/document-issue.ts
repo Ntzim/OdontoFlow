@@ -3,7 +3,7 @@ import { db } from "@/lib/db";
 import { formatMoney, numberToWordsBRL } from "@/lib/format";
 import { CHART_SECTIONS, DOC_META, fillTemplate, isDocKind, longDate, pendingBlanks, type ChartSection, type DocKind } from "@/lib/documents";
 import type { CurrentUser } from "@/server/auth";
-import { buildChartInput, documentCode, patientAddress, pdfLocation, pdfProfessional, renderChart, renderLetterhead } from "@/server/documents";
+import { buildChartInput, documentCode, missingCroMessage, patientAddress, pdfLocation, pdfProfessional, renderChart, renderLetterhead } from "@/server/documents";
 
 export type Prepared =
   | { ok: false; error: string; fieldErrors: Record<string, string> }
@@ -48,7 +48,7 @@ export async function prepareDocument(user: CurrentUser, form: FormData, docId: 
   if (!patient) return { ok: false, error: "Paciente não encontrado.", fieldErrors };
 
   const prof = await pdfProfessional(user);
-  if (!prof) return { ok: false, error: "Cadastre os dados profissionais em Configurações antes de emitir documentos.", fieldErrors };
+  if (!prof) return { ok: false, error: missingCroMessage(user), fieldErrors };
 
   const locationId = get("locationId") || null;
   const location = locationId ? await db.location.findFirst({ where: { id: locationId, clinicId: user.clinicId } }) : null;

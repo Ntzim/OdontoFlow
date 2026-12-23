@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Users, UserPlus, Search, RotateCcw, HeartHandshake } from "lucide-react";
+import { Users, UserPlus, Search, RotateCcw, HeartHandshake, FileUp } from "lucide-react";
 import { requireUser } from "@/server/auth";
 import { db } from "@/lib/db";
 import { can } from "@/lib/permissions";
@@ -72,7 +72,7 @@ export default async function PatientsPage({ searchParams }: { searchParams: Pro
       <PageHeader
         title="Pacientes"
         hint="Cadastre uma vez; os dados alimentam prontuário, agenda, financeiro e documentos."
-        actions={<><LinkButton href="/pacientes/relacionamento" icon={HeartHandshake}>Relacionamento</LinkButton>{can(user.role, "patients.write") && <LinkButton href="/pacientes/novo" variant="primario" icon={UserPlus}>Novo paciente</LinkButton>}</>}
+        actions={<><LinkButton href="/pacientes/relacionamento" icon={HeartHandshake}>Relacionamento</LinkButton>{can(user.role, "patients.write") && <><LinkButton href="/pacientes/importar" icon={FileUp}>Importar planilha</LinkButton><LinkButton href="/pacientes/novo" variant="primario" icon={UserPlus}>Novo paciente</LinkButton></>}</>}
       />
       <Panel>
         <div className="mb-5 flex flex-wrap items-center gap-2 sm:flex-col sm:items-stretch sm:gap-3 lg:flex-row lg:items-center lg:justify-between">

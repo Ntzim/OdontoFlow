@@ -56,9 +56,12 @@ O `Dockerfile` traz tudo o que o sistema precisa, inclusive as ferramentas do ba
 | `BACKUP_DOCKER_CONTAINER` | vazio |
 | `BACKUP_PASSPHRASE` | senha dos backups; guarde uma cópia fora do Railway |
 | `SETUP_CODE` | código do primeiro acesso: `/primeiro-acesso?codigo=...` |
+| `PLATFORM_ADMINS` | e-mails que geram convites para novos consultórios (Configurações › Convites) |
+| `PLATFORM_LEGAL_NAME` / `SUPPORT_EMAIL` | quem presta o serviço e o contato, mostrados em `/termos` e `/privacidade` |
 | `PORT` | `8080` |
 
 - Use uma réplica só: o disco não é compartilhado.
+- Consultórios novos entram só por convite (`/cadastro?convite=...`), que vale 7 dias e abre um consultório. Cada um tem pacientes, agenda e financeiro separados.
 - O backup fica no mesmo serviço. Baixe cópias com `railway volume files -v odontoflow-volume download /backups/<arquivo> <destino>`.
 
 ### Servidor próprio

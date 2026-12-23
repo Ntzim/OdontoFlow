@@ -29,8 +29,22 @@ export async function professionalFor(user: CurrentUser, professionalId?: string
   return db.professional.findFirst({ where, orderBy: { createdAt: "asc" } });
 }
 
+/** Quem assina o que a pessoa emite: só o cadastro profissional dela. Nunca o nome e o CRO de outra dentista. */
+export async function signingProfessional(user: CurrentUser) {
+  if (!user.professionalId) return null;
+  return db.professional.findFirst({ where: { id: user.professionalId, clinicId: user.clinicId } });
+}
+
+/** Aviso quando a pessoa ainda não tem CRO cadastrado. */
+export function missingCroMessage(user: CurrentUser, what = "emitir documentos") {
+  return user.role === "OWNER"
+    ? `Antes de ${what}, preencha seus dados profissionais (nome e CRO) em Configurações.`
+    : `Seu CRO ainda não está cadastrado. Para ${what}, peça à responsável pelo consultório para cadastrá-lo em Configurações › Usuários.`;
+}
+
+/** Com professionalId: o documento já tem quem assinou (reemitir). Sem ele: quem está emitindo agora. */
 export async function pdfProfessional(user: CurrentUser, professionalId?: string | null): Promise<{ id: string; pdf: PdfProfessional } | null> {
-  const p = await professionalFor(user, professionalId);
+  const p = professionalId ? await professionalFor(user, professionalId) : await signingProfessional(user);
   if (!p) return null;
   return {
     id: p.id,

@@ -323,3 +323,12 @@ body:has(dialog[open]) { overflow: hidden; }
   .nao-imprime { display: none !important; }
   body { background: #fff; }
 }
+
+/* Termos de uso e política de privacidade: texto corrido, fácil de ler */
+.texto-legal { color: var(--tinta-2); font-size: 15px; line-height: 1.7; }
+.texto-legal h1 { color: var(--tinta-1); font-size: var(--text-tela); font-weight: 400; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 1.25rem; }
+.texto-legal h2 { color: var(--tinta-1); font-size: var(--text-titulo); font-weight: 600; margin: 2rem 0 0.5rem; }
+.texto-legal p { margin: 0.6rem 0; }
+.texto-legal ul { margin: 0.6rem 0; padding-left: 1.25rem; list-style: disc; }
+.texto-legal li { margin: 0.35rem 0; }
+.texto-legal b { color: var(--tinta-1); font-weight: 600; }

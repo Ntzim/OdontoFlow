@@ -7,7 +7,7 @@ import { db } from "@/lib/db";
 import { formatDate, formatDateOnly, formatMoney, formatTime, numberToWordsBRL, onlyDigits } from "@/lib/format";
 import { DEFAULT_BODIES, DOC_KINDS, DOC_META, fillTemplate, isDocKind, type DocKind } from "@/lib/documents";
 import { dayBounds } from "@/server/alerts";
-import { patientAddress, professionalFor } from "@/server/documents";
+import { missingCroMessage, patientAddress, signingProfessional } from "@/server/documents";
 import { Alert, Avatar, EmptyState, LinkButton, PageHeader, Panel, chipClass } from "@/components/ui";
 import { DocumentForm } from "@/components/documents/document-form";
 import { CLINICAL_KINDS, FILE_KIND_LABEL } from "@/lib/files";
@@ -113,7 +113,7 @@ export default async function NewDocumentPage({ searchParams }: { searchParams: 
   // 3) formulário
   const meta = DOC_META[kind];
   const [professional, locations, templates] = await Promise.all([
-    professionalFor(user),
+    signingProfessional(user),
     db.location.findMany({ where: { clinicId: user.clinicId, active: true }, orderBy: [{ isDefault: "desc" }, { name: "asc" }] }),
     meta.layout === "letterhead" ? db.documentTemplate.findMany({ where: { clinicId: user.clinicId, type: kind }, orderBy: [{ isDefault: "desc" }, { name: "asc" }] }) : Promise.resolve([]),
   ]);
@@ -121,7 +121,7 @@ export default async function NewDocumentPage({ searchParams }: { searchParams: 
     return (
       <>
         <PageHeader title={meta.label} subtitle={patientLine} />
-        <Alert tone="aviso">Antes de emitir documentos, preencha os dados profissionais (nome, CRO) em <Link className="alvo underline" href="/configuracoes">Configurações</Link>.</Alert>
+        <Alert tone="aviso">{missingCroMessage(user)}{user.role === "OWNER" && <> <Link className="alvo underline" href="/configuracoes">Abrir Configurações</Link></>}</Alert>
       </>
     );
   }

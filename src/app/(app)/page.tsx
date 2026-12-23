@@ -14,6 +14,8 @@ import { Avatar, Badge, EmptyState, IconBadge, LinkButton, Panel, PanelHeader, S
 import { BarChart } from "@/components/bar-chart";
 import { QuickStatus } from "@/components/agenda/status-actions";
 import { MiniCalendar } from "@/components/mini-calendar";
+import { Onboarding } from "@/components/onboarding";
+import { onboardingFor } from "@/server/onboarding";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
@@ -47,11 +49,13 @@ function Highlight({ a, label, clinical, schedule }: { a: Today; label: string; 
   );
 }
 
-export default async function DashboardPage() {
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<{ "boas-vindas"?: string }> }) {
   const user = await requireUser();
-  const [d, professional] = await Promise.all([
+  const welcome = (await searchParams)["boas-vindas"] === "1";
+  const [d, professional, steps] = await Promise.all([
     getDashboard(user.clinicId),
     user.professionalId ? db.professional.findUnique({ where: { id: user.professionalId }, select: { displayName: true } }) : null,
+    onboardingFor(user),
   ]);
   const name = professional?.displayName ?? user.name;
   const s = d.stats;
@@ -103,6 +107,8 @@ export default async function DashboardPage() {
           {schedule && <LinkButton href="/agenda/nova" icon={CalendarPlus} variant={addPatient ? "secundario" : "primario"}>Agendar consulta</LinkButton>}
         </div>
       </section>
+
+      {steps && <Onboarding steps={steps} welcome={welcome} />}
 
       <div className="grid items-start gap-4 lg:grid-cols-3">
         <Panel className="lg:col-span-2">

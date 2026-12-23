@@ -167,7 +167,8 @@ export async function moveAppointmentAction(id: string, day: string, time: strin
   const a = await db.appointment.findFirst({ where: { id, clinicId: user.clinicId } });
   if (!a) return { error: "Consulta não encontrada." };
   if (!isMovable(a.status as ApptStatus)) return { error: "Só dá para remarcar consultas que ainda não começaram." };
-  const professional = await professionalFor(user);
+  // Horários de quem vai atender a consulta, não de quem está remarcando
+  const professional = await professionalFor(user, a.professionalId);
   if (!professional) return { error: "Cadastre os dados profissionais em Configurações antes de usar a agenda." };
   const startAt = localToDate(day, time);
   const endAt = new Date(startAt.getTime() + (a.endAt.getTime() - a.startAt.getTime()));

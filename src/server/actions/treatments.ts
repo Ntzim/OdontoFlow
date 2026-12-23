@@ -8,7 +8,7 @@ import { db } from "@/lib/db";
 import { requireUser } from "@/server/auth";
 import { audit } from "@/server/audit";
 import { saveFile } from "@/server/storage";
-import { documentCode, pdfLocation, pdfProfessional, renderLetterhead } from "@/server/documents";
+import { documentCode, missingCroMessage, pdfLocation, pdfProfessional, renderLetterhead } from "@/server/documents";
 import { formValues, zodFieldErrors, type ActionState } from "@/lib/action";
 import { formatDateOnly, formatMoney, parseDateOnly } from "@/lib/format";
 import { longDate } from "@/lib/documents";
@@ -415,7 +415,7 @@ export async function issueQuoteAction(_prev: ActionState, form: FormData): Prom
   const options = plan.options.filter((o) => o.items.length && (!plan.chosenOptionId || o.id === plan.chosenOptionId));
   if (!options.length) return { error: "Inclua procedimentos em alguma opção antes de gerar o orçamento." };
   const prof = await pdfProfessional(user);
-  if (!prof) return { error: "Cadastre os dados profissionais em Configurações antes de emitir documentos." };
+  if (!prof) return { error: missingCroMessage(user, "emitir o orçamento") };
   const location = await db.location.findFirst({ where: { id: String(form.get("locationId") ?? ""), clinicId: user.clinicId } });
   if (!location) return { error: "Escolha o local de atendimento (endereço do rodapé).", fieldErrors: { locationId: "Obrigatório." } };
   const loc = pdfLocation(location);

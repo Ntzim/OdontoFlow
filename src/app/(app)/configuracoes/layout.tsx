@@ -1,4 +1,5 @@
-import { UserRound, MapPin, ListChecks, Users, ShieldCheck, MessageCircle, ScrollText } from "lucide-react";
+import { UserRound, MapPin, ListChecks, Users, ShieldCheck, MessageCircle, ScrollText, Send } from "lucide-react";
+import { isPlatformAdmin } from "@/server/platform";
 import { PageHeader } from "@/components/ui";
 import { Tabs } from "@/components/tabs";
 import { requireUser } from "@/server/auth";
@@ -18,6 +19,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     ...(can(user.role, "users.manage") ? [{ href: "/configuracoes/usuarios", label: "Usuários", icon: <Users size={14} aria-hidden /> }] : []),
     { href: "/configuracoes/seguranca", label: "Senha e segurança", icon: <ShieldCheck size={14} aria-hidden /> },
     ...(can(user.role, "audit.read") ? [{ href: "/configuracoes/auditoria", label: "Auditoria", icon: <ScrollText size={14} aria-hidden /> }] : []),
+    ...(isPlatformAdmin(user) ? [{ href: "/configuracoes/convites", label: "Convites", icon: <Send size={14} aria-hidden /> }] : []),
   ];
   return (
     <>

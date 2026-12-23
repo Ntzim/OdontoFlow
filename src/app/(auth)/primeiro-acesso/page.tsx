@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { db } from "@/lib/db";
 import { setupAllowed } from "@/server/auth";
-import { SetupForm } from "./setup-form";
+import { AccountForm } from "@/components/account-form";
 
 export const metadata: Metadata = { title: "Primeiro acesso" };
 
@@ -25,7 +25,7 @@ export default async function SetupPage({ searchParams }: { searchParams: Promis
       <p className="mt-2 text-corpo text-tinta-3">
         Crie a sua conta. Esses dados vão no cabeçalho dos documentos e podem ser ajustados depois em Configurações.
       </p>
-      <SetupForm code={codigo ?? ""} />
+      <AccountForm mode="setup" code={codigo ?? ""} />
     </>
   );
 }

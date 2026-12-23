@@ -17,7 +17,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const welcome = (await searchParams)["boas-vindas"] === "1";
   const [clinic, professional, locations] = await Promise.all([
     db.clinic.findUniqueOrThrow({ where: { id: user.clinicId }, select: { name: true } }),
-    db.professional.findFirst({ where: { clinicId: user.clinicId, ...(user.professionalId ? { id: user.professionalId } : {}) } }),
+    user.professionalId ? db.professional.findFirst({ where: { id: user.professionalId, clinicId: user.clinicId } }) : null,
     db.location.count({ where: { clinicId: user.clinicId } }),
   ]);
 

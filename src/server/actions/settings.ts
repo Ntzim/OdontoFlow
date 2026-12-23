@@ -61,7 +61,8 @@ export async function saveProfessionalAction(_: ActionState, form: FormData): Pr
     hours[w.key] = { active, start, end, ...(breakStart && breakEnd ? { breakStart, breakEnd } : {}) };
   }
 
-  const current = await db.professional.findFirst({ where: { clinicId: user.clinicId, ...(user.professionalId ? { id: user.professionalId } : {}) } });
+  // Só o cadastro da própria pessoa: uma segunda responsável cria o dela, sem mexer no de outra dentista
+  const current = user.professionalId ? await db.professional.findFirst({ where: { id: user.professionalId, clinicId: user.clinicId } }) : null;
   const data = {
     fullName: d.fullName,
     displayName: d.displayName,
@@ -206,12 +207,27 @@ export async function toggleProcedureAction(form: FormData) {
 
 // ─── Usuários ─────────────────────────────────────────────────────────────
 
-const newUserSchema = z.object({
-  name: z.string({ error: "Informe o nome." }).min(2, "Informe o nome."),
-  email: z.string({ error: "Informe o e-mail." }).email("E-mail inválido."),
-  role: z.enum(["OWNER", "DENTIST", "ASSISTANT", "RECEPTION"], { error: "Escolha a função." }),
-  password: passwordRule,
-});
+const croFields = {
+  cro: z.string().regex(/^\d{3,7}$/, "Só os números do CRO.").optional(),
+  croUf: z.enum(UF, { error: "UF inválida." }).optional(),
+};
+
+const newUserSchema = z
+  .object({
+    name: z.string({ error: "Informe o nome." }).min(2, "Informe o nome."),
+    email: z.string({ error: "Informe o e-mail." }).email("E-mail inválido."),
+    role: z.enum(["OWNER", "DENTIST", "ASSISTANT", "RECEPTION"], { error: "Escolha a função." }),
+    password: passwordRule,
+    ...croFields,
+  })
+  // Dentista sem CRO emitiria documentos sem identificação: o CRO vem junto com a conta
+  .refine((d) => d.role !== "DENTIST" || d.cro, { path: ["cro"], message: "Informe o CRO da dentista." })
+  .refine((d) => !d.cro || d.croUf, { path: ["croUf"], message: "Informe a UF do CRO." });
+
+/** Cadastro profissional (nome e CRO) que vai nos documentos que a pessoa emitir. */
+function professionalData(name: string, email: string, cro: string, croUf: string) {
+  return { fullName: name, displayName: name, cro, croUf, email };
+}
 
 export async function createUserAction(_: ActionState, form: FormData): Promise<ActionState> {
   const user = await requireUser("users.manage");
@@ -220,12 +236,35 @@ export async function createUserAction(_: ActionState, form: FormData): Promise<
   const d = parsed.data;
   const email = d.email.toLowerCase();
   if (await db.user.findUnique({ where: { email } })) return { fieldErrors: { email: "Já existe um usuário com este e-mail." }, values: formValues(form) };
-  const created = await db.user.create({
-    data: { clinicId: user.clinicId, name: d.name, email, role: d.role, passwordHash: await hashPassword(d.password) },
+  const withCro = (d.role === "DENTIST" || d.role === "OWNER") && d.cro && d.croUf;
+  const passwordHash = await hashPassword(d.password);
+  await db.$transaction(async (tx) => {
+    const created = await tx.user.create({ data: { clinicId: user.clinicId, name: d.name, email, role: d.role, passwordHash } });
+    if (withCro) {
+      const prof = await tx.professional.create({ data: { ...professionalData(d.name, email, d.cro!, d.croUf!), clinicId: user.clinicId, userId: created.id } });
+      await audit(user, "professional.create", "Professional", prof.id, { after: prof }, tx);
+    }
+    await audit(user, "user.create", "User", created.id, { after: { name: d.name, email, role: d.role } }, tx);
   });
-  await audit(user, "user.create", "User", created.id, { after: { name: d.name, email, role: d.role } });
   revalidatePath("/configuracoes/usuarios");
   return { ok: true, message: `Usuário ${d.name} criado. Passe a senha inicial pessoalmente.` };
+}
+
+const croSchema = z.object({ id: z.string(), cro: z.string({ error: "Informe o CRO." }).regex(/^\d{3,7}$/, "Só os números do CRO."), croUf: z.enum(UF, { error: "UF inválida." }) });
+
+/** Responsável cadastra o CRO de uma dentista que ainda não tem. Quem já tem não é alterado por aqui. */
+export async function setUserCroAction(_: ActionState, form: FormData): Promise<ActionState> {
+  const user = await requireUser("users.manage");
+  const parsed = croSchema.safeParse(formObject(form));
+  if (!parsed.success) return { fieldErrors: zodFieldErrors(parsed.error), values: formValues(form) };
+  const d = parsed.data;
+  const target = await db.user.findFirst({ where: { id: d.id, clinicId: user.clinicId }, include: { professional: { select: { id: true } } } });
+  if (!target) return { error: "Usuário não encontrado." };
+  if (target.professional) return { error: "Esta pessoa já tem CRO cadastrado." };
+  const prof = await db.professional.create({ data: { ...professionalData(target.name, target.email, d.cro, d.croUf), clinicId: user.clinicId, userId: target.id } });
+  await audit(user, "professional.create", "Professional", prof.id, { after: prof });
+  revalidatePath("/configuracoes/usuarios");
+  return { ok: true, message: `CRO de ${target.name} cadastrado.` };
 }
 
 export async function updateUserAction(form: FormData) {
@@ -275,4 +314,16 @@ export async function revokeSessionAction(form: FormData) {
   await db.session.deleteMany({ where: { id, userId: user.id } });
   await audit(user, "auth.revoke_session", "Session", null);
   revalidatePath("/configuracoes/seguranca");
+}
+
+// ─── Primeiros passos ─────────────────────────────────────────────────────
+
+/** Fecha a lista de primeiros passos do painel. Guarda junto às configurações do consultório. */
+export async function hideOnboardingAction() {
+  const user = await requireUser("settings.write");
+  const clinic = await db.clinic.findUniqueOrThrow({ where: { id: user.clinicId }, select: { settings: true } });
+  const settings = { ...((clinic.settings as Record<string, unknown> | null) ?? {}), onboardingHidden: true };
+  await db.clinic.update({ where: { id: user.clinicId }, data: { settings } });
+  await audit(user, "clinic.update", "Clinic", user.clinicId, { after: { onboardingHidden: true } });
+  revalidatePath("/");
 }

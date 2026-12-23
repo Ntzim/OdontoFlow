@@ -3,7 +3,7 @@ import { publicUrl } from "@/lib/request";
 
 // Checagem rápida: sem cookie de sessão, vai para o login.
 // A validação de verdade (sessão no banco, permissões) acontece no servidor, em requireUser().
-const PUBLIC = ["/login", "/primeiro-acesso", "/api/ping"];
+const PUBLIC = ["/login", "/primeiro-acesso", "/cadastro", "/termos", "/privacidade", "/api/ping"];
 
 export function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
